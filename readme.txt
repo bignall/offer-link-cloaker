@@ -4,7 +4,7 @@ Tags: affiliate, links, cloaking, warriorplus, jvzoo
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.5.2
+Stable tag: 0.5.3
 License: GPLv2 or later
 
 Pull your affiliate offers from WarriorPlus and JVZoo and turn them into short, cloaked, trackable links.
@@ -34,9 +34,9 @@ Website and guide: https://bignall.github.io/offer-link-cloaker/
 3. Offer Links → Import Offers → WarriorPlus: tick offers, click "Create cloaked links for selected offers".
 4. Use pretty permalinks (anything but "Plain") for /go/slug/ URLs; with plain permalinks links fall back to ?alc=slug.
 
-== Works with Where to Buy ==
+== Works with PickShelf ==
 
-[Where to Buy](https://bignall.github.io/where-to-buy/) (free) shows the things you recommend with a photo, a short description and a button for each store, and any store can use one of your cloaked links. [Where to Buy Pro](https://rbcreativesolutions.net/where-to-buy-pro/), a free add-on from RB Creative Solutions, turns your WarriorPlus and JVZoo offers into Where to Buy items in one step and counts clicks for each item.
+[PickShelf](https://rbcreativesolutions.net/pickshelf/) (free, formerly Where to Buy) shows the things you recommend with a photo, a short description and a button for each link source, and any link can be one of your cloaked links. [PickShelf Affiliate Tools](https://rbcreativesolutions.net/pickshelf-affiliate-tools/), a free add-on from RB Creative Solutions, turns your WarriorPlus and JVZoo offers into PickShelf items in one step and counts clicks for each item.
 
 == Shortcode ==
 
@@ -95,6 +95,9 @@ Strauss rewrites `use Bignall\WPFoundation\...` in src/ to `AffLinkCloaker\Vendo
 Renamed from Affiliate Link Cloaker. Install this, then deactivate and delete the old plugin. Links, clicks and settings are kept.
 
 == Changelog ==
+
+= 0.5.3 =
+* Where to Buy is now PickShelf, and its add-on PickShelf Affiliate Tools. The note on the Settings page and the link on the Plugins screen use the new names, and hide once either the new or the old add-on is active.
 
 = 0.5.2 =
 * The menu is now Offer Links, with matching labels throughout. Import Offers is headed Import Affiliate Offers, and the settings page Offer Link Cloaker Settings.
