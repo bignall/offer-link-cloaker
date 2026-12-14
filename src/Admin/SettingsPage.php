@@ -46,7 +46,7 @@ final class SettingsPage {
 	}
 
 	/**
-	 * A "PickShelf Affiliate Tools" link under the description on the Plugins screen, until Affiliate Tools is active.
+	 * A "Recommendation Shelf Affiliate Tools" link under the description on the Plugins screen, until Affiliate Tools is active.
 	 *
 	 * @param array<int|string, string> $meta Row meta links.
 	 * @param string                    $file Plugin file of the row.
@@ -54,13 +54,13 @@ final class SettingsPage {
 	 */
 	public static function rowMeta( array $meta, string $file ): array {
 		if ( $file === self::$plugin->basename() && ! self::proActive() ) {
-			$meta[] = self::external( self::PRO_URL, __( 'PickShelf Affiliate Tools', 'offer-link-cloaker' ) );
+			$meta[] = self::external( self::PRO_URL, __( 'Recommendation Shelf Affiliate Tools', 'offer-link-cloaker' ) );
 		}
 		return $meta;
 	}
 
-	private const WTB_URL = 'https://rbcreativesolutions.net/pickshelf/';
-	private const PRO_URL = 'https://rbcreativesolutions.net/pickshelf-affiliate-tools/';
+	private const WTB_URL = 'https://rbcreativesolutions.net/bignall-recommendation-shelf/';
+	private const PRO_URL = 'https://rbcreativesolutions.net/bignall-recommendation-shelf-affiliate-tools/';
 
 	private static function active( string $file ): bool {
 		if ( ! function_exists( 'is_plugin_active' ) ) {
@@ -71,7 +71,7 @@ final class SettingsPage {
 
 	/** Pro is loaded. Checked by class, so it doesn't depend on Pro's folder name. */
 	private static function proActive(): bool {
-		return class_exists( 'PickShelfAffiliateTools\App', false ) || class_exists( 'WhereToBuyPro\App', false );
+		return class_exists( 'BignallRSAffiliateTools\App', false ) || class_exists( 'WhereToBuyPro\App', false );
 	}
 
 	private static function external( string $url, string $text ): string {
@@ -83,27 +83,27 @@ final class SettingsPage {
 		);
 	}
 
-	/** A short note at the bottom of Settings about PickShelf and its Affiliate Tools add-on. Hidden once Affiliate Tools is active. */
+	/** A short note at the bottom of Settings about Recommendation Shelf and its Affiliate Tools add-on. Hidden once Affiliate Tools is active. */
 	private static function companions(): void {
 		if ( self::proActive() ) {
 			return;
 		}
-		$wtb = self::active( 'pickshelf/pickshelf.php' ) || self::active( 'where-to-buy/where-to-buy.php' );
+		$wtb = self::active( 'bignall-recommendation-shelf/bignall-recommendation-shelf.php' ) || self::active( 'where-to-buy/where-to-buy.php' );
 		?>
 		<p class="alc-companions">
 			<?php
 			if ( ! $wtb ) {
 				printf(
-					/* translators: %s: link to PickShelf. */
+					/* translators: %s: link to Recommendation Shelf. */
 					esc_html__( 'Recommending products? %s (free) shows a photo, a short description and a button for each store, and can use these cloaked links.', 'offer-link-cloaker' ),
-					self::external( self::WTB_URL, __( 'PickShelf', 'offer-link-cloaker' ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in external().
+					self::external( self::WTB_URL, __( 'Recommendation Shelf', 'offer-link-cloaker' ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in external().
 				);
 				echo ' ';
 			}
 			printf(
-				/* translators: %s: link to PickShelf Affiliate Tools. */
-				esc_html__( '%s turns your WarriorPlus and JVZoo offers into PickShelf items in one step and counts clicks for each item.', 'offer-link-cloaker' ),
-				self::external( self::PRO_URL, __( 'PickShelf Affiliate Tools', 'offer-link-cloaker' ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in external().
+				/* translators: %s: link to Recommendation Shelf Affiliate Tools. */
+				esc_html__( '%s turns your WarriorPlus and JVZoo offers into Recommendation Shelf items in one step and counts clicks for each item.', 'offer-link-cloaker' ),
+				self::external( self::PRO_URL, __( 'Recommendation Shelf Affiliate Tools', 'offer-link-cloaker' ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in external().
 			);
 			?>
 		</p>
