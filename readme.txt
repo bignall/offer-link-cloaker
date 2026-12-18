@@ -4,7 +4,7 @@ Tags: affiliate, links, cloaking, warriorplus, jvzoo
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.5.3
+Stable tag: 0.6.0
 License: GPLv2 or later
 
 Pull your affiliate offers from WarriorPlus and JVZoo and turn them into short, cloaked, trackable links.
@@ -20,6 +20,7 @@ Website and guide: https://bignall.github.io/offer-link-cloaker/
 * JVZoo: paste your JVZoo affiliate links (https://www.jvzoo.com/c/<affiliate>/<product>, or the jvz1.com–jvz9.com short links). Product names are filled in from JVZoo, and sub-IDs are passed to JVZoo as its tracking ID (?tid=), so they show up in your JVZoo stats. JVZoo's API only covers vendors' own products, so JVZoo offers can't be listed automatically.
 * Browser extension for JVZoo: while you're signed in to JVZoo, it reads your Approved Products page and creates the cloaked links on your site in one click. See the website for how to install it: https://bignall.github.io/offer-link-cloaker/
 * Or paste a list of affiliate links from any network, one per line ("Name | URL" or just the URL). A network page pasted by mistake (a sales or offer page instead of your affiliate link) is rejected with an explanation.
+* Networks: every link is put in a network (Amazon, ClickBank, JVZoo, Walmart, WarriorPlus and more) from its affiliate URL, or choose one yourself. Filter your links by network, and add your own networks with their affiliate domains.
 * Twice-daily sync (WP-Cron): picks up changed affiliate URLs and renamed offers, flags links whose offer you've been paused or banned from or that has ended, and optionally creates links for newly approved offers.
 * Fallback URL: send clicks on dead offers somewhere useful instead of a page that won't pay you.
 * Click counts (total / 30 days / 7 days), sub-IDs (/go/slug/facebook/), bots and HEAD requests ignored, IPs stored only as salted hashes.
@@ -95,6 +96,12 @@ Strauss rewrites `use Bignall\WPFoundation\...` in src/ to `AffLinkCloaker\Vendo
 Renamed from Affiliate Link Cloaker. Install this, then deactivate and delete the old plugin. Links, clicks and settings are kept.
 
 == Changelog ==
+
+= 0.6.0 =
+* Networks: each link now has a network, set from its affiliate URL or chosen by hand on the edit screen, in Quick Edit or in Bulk Edit. Existing links get theirs when you update.
+* Filter the Offer Links list by network, or show links with no network. The Network column replaces Source.
+* Offer Links → Networks: add, rename or delete networks and list the affiliate domains that belong to each. Starts with Amazon, Best Buy, ClickBank, Digistore24, eBay, Etsy, JVZoo, Target, Walmart and WarriorPlus.
+* Fields on the edit screen no longer spill over the sidebar in narrower windows.
 
 = 0.5.3 =
 * Where to Buy is now Recommendation Shelf, and its add-on Recommendation Shelf Affiliate Tools. The note on the Settings page and the link on the Plugins screen use the new names, and hide once either the new or the old add-on is active.

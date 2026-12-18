@@ -13,11 +13,13 @@ use AffLinkCloaker\App;
 use AffLinkCloaker\Clicks;
 use AffLinkCloaker\Links;
 use AffLinkCloaker\Settings;
+use AffLinkCloaker\Networks;
 use WP_Post;
 
 final class LinkEditor {
 
-	private const NONCE = 'alc_save_link';
+	private const NONCE  = 'alc_save_link';
+	private const FILTER = 'alc_network_filter';
 
 	public static function init(): void {
 		add_action( 'add_meta_boxes_' . Links::POST_TYPE, array( self::class, 'metaBoxes' ) );
@@ -26,6 +28,11 @@ final class LinkEditor {
 		add_filter( 'manage_' . Links::POST_TYPE . '_posts_columns', array( self::class, 'columns' ) );
 		add_action( 'manage_' . Links::POST_TYPE . '_posts_custom_column', array( self::class, 'column' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
+		add_action( 'quick_edit_custom_box', array( self::class, 'quickNetwork' ), 10, 2 );
+		add_action( 'bulk_edit_custom_box', array( self::class, 'quickNetwork' ), 10, 2 );
+		add_action( 'bulk_edit_posts', array( self::class, 'bulkSave' ), 10, 2 );
+		add_action( 'restrict_manage_posts', array( self::class, 'networkFilter' ) );
+		add_action( 'pre_get_posts', array( self::class, 'applyNetworkFilter' ) );
 		add_filter( 'views_edit-' . Links::POST_TYPE, array( self::class, 'intro' ) );
 	}
 
@@ -155,6 +162,34 @@ final class LinkEditor {
 					<?php endif; ?>
 				</td>
 			</tr>
+			<tr>
+				<th><label for="alc_network"><?php esc_html_e( 'Network', 'offer-link-cloaker' ); ?></label></th>
+				<td>
+					<?php
+					$network  = Networks::of( $post->ID );
+					$manual = $network && Networks::isManual( $post->ID );
+					?>
+					<select id="alc_network" name="alc_network">
+						<option value="0">
+							<?php
+							echo $network && ! $manual
+								/* translators: %s: network name */
+								? esc_html( sprintf( __( 'Automatic (%s)', 'offer-link-cloaker' ), $network->name ) )
+								: esc_html__( 'Automatic', 'offer-link-cloaker' );
+							?>
+						</option>
+						<?php self::networkOptions( $manual ? $network->term_id : 0 ); ?>
+					</select>
+					<p class="description">
+						<?php
+						esc_html_e( 'Automatic sets the network from the affiliate URL when you save.', 'offer-link-cloaker' );
+						if ( current_user_can( 'manage_categories' ) ) {
+							printf( ' <a href="%s">%s</a>', esc_url( NetworksPage::url() ), esc_html__( 'Networks and their domains', 'offer-link-cloaker' ) );
+						}
+						?>
+					</p>
+				</td>
+			</tr>
 			<?php if ( $source ) : ?>
 			<tr>
 				<th><?php esc_html_e( 'Offer', 'offer-link-cloaker' ); ?></th>
@@ -201,6 +236,118 @@ final class LinkEditor {
 		<?php
 	}
 
+	private static function networkOptions( int $selected ): void {
+		foreach ( Networks::all() as $id => $term ) {
+			printf( '<option value="%d" %s>%s</option>', (int) $id, selected( $selected, $id, false ), esc_html( $term->name ) );
+		}
+	}
+
+	/** The links list, showing one network ("none" for links without a network). */
+	private static function listUrl( string $network ): string {
+		return add_query_arg( array( 'post_type' => Links::POST_TYPE, self::FILTER => $network ), admin_url( 'edit.php' ) );
+	}
+
+	/** The network the list is showing: a network ID, "none" or "". */
+	private static function currentFilter(): string {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only filters a list.
+		if ( isset( $_GET[ self::FILTER ] ) ) {
+			return sanitize_key( wp_unslash( $_GET[ self::FILTER ] ) );
+		}
+		// The Count links on the Networks screen.
+		if ( isset( $_GET['term'] ) && Networks::TAXONOMY === sanitize_key( wp_unslash( $_GET['taxonomy'] ?? '' ) ) ) {
+			$term = get_term_by( 'slug', sanitize_title( wp_unslash( $_GET['term'] ) ), Networks::TAXONOMY );
+			return $term ? (string) $term->term_id : '';
+		}
+		// phpcs:enable
+		return '';
+	}
+
+	/** The network filter above the links list. */
+	public static function networkFilter( string $post_type ): void {
+		if ( Links::POST_TYPE !== $post_type ) {
+			return;
+		}
+		$current = self::currentFilter();
+		printf(
+			'<label class="screen-reader-text" for="alc-network-filter">%s</label><select name="%s" id="alc-network-filter"><option value="">%s</option>',
+			esc_html__( 'Filter by network', 'offer-link-cloaker' ),
+			esc_attr( self::FILTER ),
+			esc_html__( 'All networks', 'offer-link-cloaker' )
+		);
+		foreach ( Networks::all() as $id => $term ) {
+			if ( $term->count > 0 || (string) $id === $current ) {
+				printf( '<option value="%d" %s>%s</option>', (int) $id, selected( $current, (string) $id, false ), esc_html( $term->name ) );
+			}
+		}
+		printf( '<option value="none" %s>%s</option></select>', selected( $current, 'none', false ), esc_html__( 'No network', 'offer-link-cloaker' ) );
+	}
+
+	public static function applyNetworkFilter( \WP_Query $query ): void {
+		global $pagenow;
+		if ( 'edit.php' !== $pagenow || ! $query->is_main_query() || Links::POST_TYPE !== $query->get( 'post_type' ) ) {
+			return;
+		}
+		$network = self::currentFilter();
+		if ( '' === $network ) {
+			return;
+		}
+		$tax_query   = (array) ( $query->get( 'tax_query' ) ?: array() );
+		$tax_query[] = 'none' === $network
+			? array( 'taxonomy' => Networks::TAXONOMY, 'operator' => 'NOT EXISTS' )
+			: array( 'taxonomy' => Networks::TAXONOMY, 'terms' => absint( $network ) );
+		$query->set( 'tax_query', $tax_query );
+	}
+
+	/** Network choice in Quick Edit and Bulk Edit. Starts on "No change" in both. */
+	public static function quickNetwork( string $col, string $post_type ): void {
+		if ( 'alc_network' !== $col || Links::POST_TYPE !== $post_type ) {
+			return;
+		}
+		?>
+		<fieldset class="inline-edit-col-right">
+			<div class="inline-edit-col">
+				<label class="alignleft">
+					<span class="title"><?php esc_html_e( 'Network', 'offer-link-cloaker' ); ?></span>
+					<select name="alc_quick_network">
+						<option value=""><?php esc_html_e( '&mdash; No Change &mdash;', 'offer-link-cloaker' ); ?></option>
+						<option value="0"><?php esc_html_e( 'Automatic', 'offer-link-cloaker' ); ?></option>
+						<?php self::networkOptions( 0 ); ?>
+					</select>
+				</label>
+			</div>
+		</fieldset>
+		<?php
+	}
+
+	/** Quick Edit. */
+	private static function quickSave( int $post_id ): void {
+		if ( ! isset( $_POST['alc_quick_network'], $_POST['_inline_edit'] )
+			|| ! is_numeric( $_POST['alc_quick_network'] )
+			|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_inline_edit'] ) ), 'inlineeditnonce' )
+			|| ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		Networks::choose( $post_id, absint( $_POST['alc_quick_network'] ) );
+	}
+
+	/**
+	 * Bulk Edit. WordPress has checked the nonce and that the user may edit each of these posts.
+	 *
+	 * @param list<int>            $updated Posts that were updated.
+	 * @param array<string, mixed> $data    Submitted form.
+	 */
+	public static function bulkSave( array $updated, array $data ): void {
+		$network = $data['alc_quick_network'] ?? '';
+		if ( ! is_numeric( $network ) ) {
+			return;
+		}
+		foreach ( $updated as $post_id ) {
+			if ( Links::POST_TYPE === get_post_type( $post_id ) ) {
+				Networks::choose( (int) $post_id, absint( $network ) );
+			}
+		}
+	}
+
 	public static function renderStats( WP_Post $post ): void {
 		printf(
 			'<p>%s <strong>%s</strong><br>%s <strong>%s</strong><br>%s <strong>%s</strong></p>',
@@ -236,11 +383,13 @@ final class LinkEditor {
 	}
 
 	public static function save( int $post_id ): void {
+		self::quickSave( $post_id );
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! self::nonceOk() || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
 		$url = esc_url_raw( wp_unslash( $_POST['alc_target_url'] ?? '' ), array( 'http', 'https' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nonceOk().
 		Links::setMeta( $post_id, 'target_url', $url );
+		Networks::choose( $post_id, absint( $_POST['alc_network'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nonceOk().
 
 		$type = absint( $_POST['alc_redirect_type'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nonceOk().
 		Links::setMeta( $post_id, 'redirect_type', array_key_exists( $type, Settings::redirectTypes() ) ? $type : '' );
@@ -259,8 +408,8 @@ final class LinkEditor {
 			if ( 'title' === $key ) {
 				$new['alc_url']       = __( 'Cloaked URL', 'offer-link-cloaker' );
 				$new['alc_shortcode'] = __( 'Shortcode', 'offer-link-cloaker' );
-				$new['alc_source'] = __( 'Source', 'offer-link-cloaker' );
-				$new['alc_clicks'] = __( 'Clicks (30d / total)', 'offer-link-cloaker' );
+				$new['alc_network']   = __( 'Network', 'offer-link-cloaker' );
+				$new['alc_clicks']    = __( 'Clicks (30d / total)', 'offer-link-cloaker' );
 			}
 		}
 		return $new;
@@ -275,9 +424,13 @@ final class LinkEditor {
 				$post = get_post( $post_id );
 				echo $post && 'publish' === $post->post_status ? self::copyField( self::shortcode( $post ) ) : '&mdash;'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
-			case 'alc_source':
-				$source = App::instance()->sources->get( Links::meta( $post_id, 'source' ) );
-				echo esc_html( $source ? $source->label() : __( 'Manual', 'offer-link-cloaker' ) );
+			case 'alc_network':
+				$network = Networks::of( $post_id );
+				if ( $network ) {
+					printf( '<a href="%s">%s</a>', esc_url( self::listUrl( (string) $network->term_id ) ), esc_html( $network->name ) );
+				} else {
+					echo '&mdash;';
+				}
 				$vendor = Links::meta( $post_id, 'vendor' );
 				if ( '' !== $vendor ) {
 					echo '<br><small>' . esc_html( $vendor ) . '</small>';

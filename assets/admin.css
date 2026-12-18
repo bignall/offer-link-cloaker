@@ -1,7 +1,15 @@
 .alc-copy { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
 .alc-copy input { font-family: monospace; font-size: 12px; width: 260px; max-width: 100%; }
-.alc-form .alc-copy input { width: 420px; }
-.column-alc_url .alc-copy input, .column-alc_shortcode .alc-copy input { width: 100%; min-width: 120px; }
+.alc-form { table-layout: fixed; }
+.alc-form th { width: 120px; }
+.alc-form td { overflow-wrap: anywhere; }
+.alc-form .alc-copy { display: flex; }
+.alc-form .alc-copy input { flex: 0 1 420px; min-width: 0; }
+.alc-form select, .alc-form input { max-width: 100%; box-sizing: border-box; }
+.column-alc_url .alc-copy input, .column-alc_shortcode .alc-copy input { width: 100%; min-width: 0; }
+.alc-copy-btn { flex-shrink: 0; }
+.column-alc_network { width: 11%; }
+.taxonomy-alc_network .term-slug-wrap, .taxonomy-alc_network .term-description-wrap { display: none; }
 .column-alc_url .alc-copy, .column-alc_shortcode .alc-copy { display: flex; }
 .column-alc_shortcode { width: 18%; }
 .column-alc_url { width: 22%; }

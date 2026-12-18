@@ -25,7 +25,7 @@ final class Bootstrap {
 			->options( array( Settings::OPTION => Settings::defaults() ), merge: true )
 			->tables( new ClicksTable() )
 			->postTypes( Links::POST_TYPE )
-			->taxonomies( Links::TAXONOMY )
+			->taxonomies( Links::TAXONOMY, Networks::TAXONOMY )
 			->cron( self::SYNC_HOOK, 'twicedaily' )
 			->flushRewriteRules()
 			->task( new Tasks\CleanupTask() )

@@ -37,6 +37,7 @@ final class App {
 
 
 		Links::init();
+		Networks::init();
 		Redirector::init();
 		Shortcode::init();
 		Sync::init();
@@ -46,6 +47,7 @@ final class App {
 		if ( is_admin() ) {
 			Admin\Notices::init();
 			Admin\LinkEditor::init();
+			Admin\NetworksPage::init();
 			Admin\ImportPage::init();
 			Admin\SettingsPage::init( $plugin );
 		}
